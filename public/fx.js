@@ -65,29 +65,6 @@ export function wave(barEl, percent, color, delay = 0) {
   }, delay);
 }
 
-// Серия: закрытия подряд с паузой меньше 30 секунд.
-let streakN = 0, streakAt = 0, streakEl = null, streakTimer = 0;
-export function streakHit(anchorEl, n = 1) {
-  const now = Date.now();
-  streakN = now - streakAt < 30000 ? streakN + n : n;
-  streakAt = now;
-  if (streakN < 2 || !anchorEl) return streakN;
-  const r = anchorEl.getBoundingClientRect();
-  if (!streakEl) {
-    streakEl = document.createElement('span');
-    streakEl.className = 'fx-streak';
-    document.body.append(streakEl);
-  }
-  streakEl.textContent = `×${streakN} серия`;
-  streakEl.style.cssText = `left:${r.right + scrollX + 8}px;top:${r.top + scrollY + 6}px`;
-  streakEl.classList.remove('show');
-  void streakEl.offsetWidth;
-  streakEl.classList.add('show');
-  clearTimeout(streakTimer);
-  streakTimer = setTimeout(() => streakEl.classList.remove('show'), 5000);
-  return streakN;
-}
-
 // Веха: подпись над главным процентом и вспышка отметки на общем баре.
 const MILESTONE = { 25: 'Четверть пути', 50: 'Половина пути', 75: 'Три четверти пути' };
 export function milestone(heroEl, barEl, m) {
@@ -270,10 +247,9 @@ function tone(freq, at, len, { type = 'sine', vol = 1, attack = 0.005 } = {}) {
   o.start(t);
   o.stop(t + len + 0.05);
 }
-const semi = (base, n) => base * Math.pow(2, n / 12);
 
 const SOUNDS = {
-  task: (k) => { tone(semi(880, k), 0, 0.25, { vol: 0.6 }); tone(semi(1320, k), 0.06, 0.35, { vol: 0.4 }); },
+  task: () => { tone(880, 0, 0.25, { vol: 0.6 }); tone(1320, 0.06, 0.35, { vol: 0.4 }); },
   scope: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.9, { type: 'triangle', vol: 0.5 })),
   goal: () => {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 1.4, { type: 'triangle', vol: 0.45 }));
