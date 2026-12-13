@@ -22,19 +22,6 @@ export const DEFAULT_SCOPES = [
   { id: 'mkt', name: 'Маркетинг', color: '#2A72D8' },
 ];
 
-const SEED_TASKS = [
-  ['art', 'Стайлгайд и референсы', 2], ['art', 'Концепт главного героя', 2], ['art', 'Спрайты / модель героя', 3],
-  ['art', 'Анимации героя', 3], ['art', 'Окружение уровня демо', 3], ['art', 'UI-иконки и шрифты', 1],
-  ['tech', 'Версия Unity и структура проекта', 1], ['tech', 'Git + LFS, правила веток', 1], ['tech', 'Автосборка (CI)', 2],
-  ['tech', 'Интеграция Steamworks SDK', 2], ['tech', 'Профилирование и оптимизация', 2],
-  ['code', 'Контроллер персонажа', 3], ['code', 'Кор-механика', 3], ['code', 'Меню и UI', 2],
-  ['code', 'Сохранения', 2], ['code', 'Звук в игре', 1], ['code', 'Багфикс и полировка', 2],
-  ['design', 'GDD и кор-луп', 2], ['design', 'Дизайн уровня демо', 3], ['design', 'Туториал', 2],
-  ['design', 'Баланс', 2], ['design', 'Плейтест с внешними игроками', 2],
-  ['mkt', 'Страница в Steam', 2], ['mkt', 'Discord-сервер', 1], ['mkt', 'Контент-план соцсетей', 1],
-  ['mkt', 'Трейлер демо', 3], ['mkt', 'Пресс-кит', 1], ['mkt', 'Регистрация на Next Fest', 1],
-];
-
 export { ValidationError, NotFoundError };
 
 const MAX_CRITERIA = 12;
@@ -73,24 +60,20 @@ const cleanCriteria = (list) => {
 };
 
 function defaultMetric() {
-  return { label: 'Вишлисты', value: 0, ladder: [] };
+  return { label: '', value: null, ladder: [] };
 }
 
 export function seedState() {
-  const now = Date.now();
   return {
     version: SCHEMA_VERSION,
-    goal: { title: 'Игра в Steam, и её покупают', metric: defaultMetric() },
-    milestones: [{ id: 'demo', title: 'Демо к Steam Next Fest', criterion: '', date: '' }],
+    goal: { title: '', metric: defaultMetric() },
+    milestones: [{ id: 'demo', title: 'Волна 1', criterion: '', date: '' }],
     activeMilestone: 'demo',
     aims: {},
     sprints: [],
     activeSprint: null,
     scopes: DEFAULT_SCOPES.map((s) => ({ ...s })),
-    tasks: SEED_TASKS.map(([scope, title, weight], i) => ({
-      id: randomUUID(), milestone: 'demo', scope, title, weight, criteria: [], blockedBy: [],
-      done: false, doneAt: null, acceptedBy: null, createdAt: now + i, updatedAt: now + i,
-    })),
+    tasks: [],
   };
 }
 
@@ -102,7 +85,7 @@ export function normalize(raw) {
   }
   const now = Date.now();
   const s = structuredClone(raw);
-  s.goal = { title: cleanTitle(s.goal.title, 'Название цели'), metric: { ...defaultMetric(), ...(s.goal.metric || {}) } };
+  s.goal = { title: s.goal.title === '' ? '' : cleanTitle(s.goal.title, 'Название цели'), metric: { ...defaultMetric(), ...(s.goal.metric || {}) } };
   if (!Array.isArray(s.goal.metric.ladder)) s.goal.metric.ladder = [];
   if (!Array.isArray(s.milestones) || !s.milestones.length) {
     s.milestones = [{ id: 'current', title: 'Текущий рубеж', criterion: '', date: '' }];
@@ -417,6 +400,7 @@ export class Store extends EventEmitter {
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) throw new ValidationError('Значение показателя — неотрицательное число');
       next.value = Math.round(n);
+      if (!next.label) next.label = "Показатель";
     }
     if (label !== undefined) next.label = cleanText(label, 'Название показателя', 60);
     if (ladder !== undefined) {

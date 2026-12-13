@@ -8,13 +8,18 @@ import { Store, ValidationError, NotFoundError, summarize, normalize, loadSeedFi
 
 const fresh = async () => new Store(path.join(await mkdtemp(path.join(tmpdir(), 'tp-')), 'db.json')).load();
 
-test('первый запуск создаёт файл с целью, скоупами и задачами', async () => {
+test('первый запуск и перезапуск без наполнения', async () => {
   const store = await fresh();
   const saved = JSON.parse(await readFile(store.file, 'utf8'));
   assert.equal(saved.version, 2);
   assert.equal(saved.milestones.length, 1);
   assert.equal(saved.scopes.length, 5);
-  assert.ok(saved.tasks.length > 0);
+  assert.deepEqual(saved.tasks, []);
+  assert.deepEqual(saved.sprints, []);
+  assert.equal(saved.goal.title, '');
+  assert.equal(saved.goal.metric.value, null);
+  const reopened = await new Store(store.file).load();
+  assert.equal(reopened.snapshot().goal.title, '');
 });
 
 test('прогресс считается по весам, доли скоупов складываются в общий процент', () => {
@@ -126,6 +131,7 @@ test('зависимости без циклов, удаление задачи 
 
 test('рубежи, фразы аспектов и показатель цели', async () => {
   const store = await fresh();
+  await store.addTask({ scope: 'art', title: 'Тест' });
   await store.addMilestone({ id: 'page', title: 'Страница', criterion: 'опубликована', date: '28.11' });
   await store.setActiveMilestone('page');
   await store.setAim('page', 'mkt', 'Страница опубликована');

@@ -71,7 +71,7 @@ function snapshot(main, viewed) {
 
 function renderGoal() {
   const { goal } = state;
-  $('goalTitle').textContent = goal.title;
+  $('goalTitle').textContent = goal.title || 'Цель пока не задана';
   const m = goal.metric || {};
   // Счётчики под баром: показатель цели, продажи (закрыты до релиза) и текущий спринт.
   $('metric').innerHTML = `${m.label ? `<div class="stat"><b>${nf.format(m.value || 0)}</b><span>${esc(m.label)}</span></div>` : ''}
@@ -80,6 +80,7 @@ function renderGoal() {
       <span>Продажи</span>
     </div>
     ${sprintStatHtml(state.sprintsTeam)}`;
+  if (!m.label) $('metric').innerHTML = sprintStatHtml(state.sprintsTeam);
   if (document.activeElement !== $('gT')) $('gT').value = goal.title;
   if (document.activeElement !== $('gM')) $('gM').value = m.value ?? 0;
   $('gMl').textContent = m.label || 'Показатель';
@@ -111,6 +112,11 @@ function render(animate = false) {
   const fromView = animate && !calm && shown?.view === view ? shown : null;
 
   document.title = `${ms.title}: ${main.percent}% — ${state.goal.title}`;
+  const empty = !state.goal.title && !state.tasks.length && !state.sprintsTeam?.current;
+  if (empty) document.title = 'Прогресс команды';
+  for (const section of document.querySelectorAll('.l1, .ladder, .l2, .l3')) {
+    section.style.display = empty ? 'none' : '';
+  }
   renderGoal();
   renderLadder();
 
