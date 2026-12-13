@@ -265,7 +265,6 @@ class Store extends EventTarget {
   // Записи идут строго по очереди, чтобы параллельные запросы не перетёрли файл.
   #commit(mutate) {
     const run = async () => {
-      this.reload();
       const result = mutate();
       await this.#write();
       this.dispatchEvent(new Event('change'));
