@@ -1,3 +1,4 @@
+import { reports } from './reports.js';
 const randomUUID = () => crypto.randomUUID();
 const key = 'team-progress:v2';
 import { ValidationError, NotFoundError } from './errors.js';
@@ -192,6 +193,13 @@ class Store extends EventTarget {
   reload() {
     const saved = localStorage.getItem(key);
     this.state = saved ? normalize(JSON.parse(saved)) : seedState();
+    // Обновляем отчёты и для вернувшихся пользователей, сохраняя их задачи.
+    const ids = new Set(reports.map(s => s.id));
+    this.state.sprints = [
+      ...this.state.sprints.filter(s => !ids.has(s.id)),
+      ...normalizeSprints(reports),
+    ];
+    this.state.activeSprint = reports.at(-1).id;
     if (!saved) localStorage.setItem(key, JSON.stringify(this.state));
   }
 

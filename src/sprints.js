@@ -11,7 +11,7 @@ import { ValidationError } from './errors.js';
 export const KINDS = ['План', 'Добор', 'Уточнение'];
 export const RESULTS = ['Done', 'Перенос', 'В работе', 'Снята', 'Закрыта без Done'];
 export const GOAL_STATUSES = ['', 'Да', 'Частично', 'Нет', 'В процессе'];
-export const CRITERION_STATUSES = ['Выполнено', 'В работе', 'Проверить в сборке', 'Нет карточки в спринте'];
+export const CRITERION_STATUSES = ['Выполнено', 'В работе', 'Проверить в сборке', 'Нет карточки в спринте', 'Не выполнено', 'Частично', 'Не применимо'];
 
 // Как считать: тексты из листа «Как считать». Сайт и Claude показывают их рядом с числами.
 export const METHOD = {
@@ -119,6 +119,7 @@ export function normalizeSprints(list) {
   const seen = new Set();
   return list.filter((s) => s && s.id && !seen.has(s.id) && seen.add(s.id)).map((s) => ({
     id: String(s.id),
+    ...(s.report ? { report: structuredClone(s.report) } : {}),
     start: s.start || '',
     end: s.end || '',
     goal: s.goal || '',
@@ -152,6 +153,20 @@ export const sprintFields = (patch) => {
 // Метрики одного спринта — те же формулы, что в листе «Метрики».
 // null вместо числа значит «не считается» (нет плана или деления на ноль).
 export function sprintMetrics(sprint) {
+  // Итог обзора имеет приоритет над неполным списком карточек.
+  if (sprint.report) {
+    const { planCards, planSP, doneFromPlanSP, addCards, addSP, firstAddDay,
+      clarifySP, carryCards, carrySP, velocity, throughput } = sprint.report;
+    const volume = planSP + addSP + clarifySP;
+    return {
+      planCards, planSP, doneFromPlanSP, addCards, addSP, firstAddDay,
+      clarifySP, carryCards, carrySP, velocity, throughput,
+      running: false, inWorkCards: 0, unestimatedCards: null, droppedCards: null, longCards: null,
+      sayDo: planSP ? doneFromPlanSP / planSP : null,
+      scopeChange: planSP ? addSP / planSP : null,
+      carryOver: volume ? carrySP / volume : null,
+    };
+  }
   const cards = sprint.cards || [];
   const sp = (list) => list.reduce((a, c) => a + (c.sp || 0), 0);
   const of = (kind) => cards.filter((c) => c.kind === kind);
@@ -234,7 +249,8 @@ export function sprintReport(sprints = [], activeId = null, today = new Date().t
     percent: Math.round((current.metrics.sayDo ?? 0) * 100),
     doneSP: current.metrics.doneFromPlanSP, totalSP: current.metrics.planSP,
     workdaysLeft: current.end && today <= current.end ? workdaysLeft(current.end, today < current.start ? current.start : today) : 0,
-    criteria: crit.map(({ block, text: t, status }) => ({ block, text: t, status })), criteriaDone, criteriaTotal: crit.length,
+    criteria: crit.map(({ block, text: t, status }) => ({ block, text: t, status })), criteriaDone, criteriaTotal: crit.filter(c => c.status !== 'Не применимо').length,
+    reportContext: current.report?.context || '',
   };
   // Команде: цель спринта и основные метрики. Без карточек, оснований и вспомогательных метрик.
   const team = {

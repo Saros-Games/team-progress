@@ -27,7 +27,7 @@ const plural = (n, one, few, many) => {
 };
 
 const GOAL_CLS = { 'Да': 'ok', 'Частично': 'part', 'Нет': 'no', 'В процессе': 'now' };
-const CRIT_CLS = { 'Выполнено': 'ok', 'В работе': 'now', 'Проверить в сборке': 'part', 'Нет карточки в спринте': 'no' };
+const CRIT_CLS = { 'Не выполнено': 'no', 'Частично': 'part', 'Не применимо': 'none', 'Выполнено': 'ok', 'В работе': 'now', 'Проверить в сборке': 'part', 'Нет карточки в спринте': 'no' };
 const pill = (text, cls) => `<span class="pill ${cls || ''}">${esc(text || 'не оценена')}</span>`;
 
 let team = null;
@@ -203,6 +203,7 @@ function renderTeam() {
       <h2 class="mst" id="spGoalT">${esc(goal.what || 'Цель спринта ещё не записана')}</h2>
       ${c.goalStatus && c.goalStatus !== 'В процессе' ? `<p class="gstat">Итог: ${pill(c.goalStatus, GOAL_CLS[c.goalStatus])}</p>` : ''}
       ${goalRow(t, c)}
+      ${c.reportContext ? `<p class="muted">${esc(c.reportContext)}</p>` : ''}
       ${goal.why ? `<div class="why"><h3>Зачем</h3><p>${esc(goal.why)}</p></div>` : ''}
       ${c.criteriaTotal ? `
         <h3 class="crith">Критерии приёмки <span>${c.criteriaDone} из ${c.criteriaTotal} выполнено</span></h3>
@@ -284,13 +285,13 @@ function renderFull() {
   // Углублённые метрики — такие же плитки с графиками, как у команды.
   const d = Object.fromEntries(f.deltas.map((x) => [x.key, x]));
   const hist = f.sprints.map((s) => ({ id: s.id, goalStatus: s.goalStatus, ...s.metrics }));
-  const pastLong = f.sprints.filter((s) => f.averagesOver.includes(s.id)).map((s) => s.metrics.longCards);
+  const pastLong = f.sprints.filter((s) => f.averagesOver.includes(s.id)).map((s) => s.metrics.longCards).filter(Number.isFinite);
   const longAvg = pastLong.length ? pastLong.reduce((a, b) => a + b, 0) / pastLong.length : null;
   const tiles = [
     { key: 'scopeChange', name: 'Scope Change', current: m.scopeChange, average: d.scopeChange?.average, improved: d.scopeChange?.improved, extra: `добор ${num(m.addSP)} SP к плану ${num(m.planSP)} SP` },
     { key: 'firstAddDay', name: 'Первый добор', current: m.firstAddDay, average: d.firstAddDay?.average, improved: d.firstAddDay?.improved, extra: typeof m.firstAddDay === 'number' ? (m.firstAddDay <= 5 ? 'первая неделя спринта' : 'вторая неделя спринта') : '' },
     { key: 'carryOver', name: 'Carry-over', current: m.carryOver, average: d.carryOver?.average, improved: d.carryOver?.improved, note: m.running ? 'считается после конца спринта' : '', extra: m.running ? `${m.inWorkCards} ${plural(m.inWorkCards, 'карточка', 'карточки', 'карточек')} ещё в работе` : `перенесено ${num(m.carrySP)} SP` },
-    { key: 'longCards', name: 'Тянутся 2+ спринта', current: m.longCards, average: longAvg, improved: longAvg === null || m.longCards === longAvg ? null : m.longCards < longAvg, extra: `без оценки: ${m.unestimatedCards}, снято: ${m.droppedCards}` },
+    { key: 'longCards', name: 'Тянутся 2+ спринта', current: m.longCards, average: longAvg, improved: m.longCards == null || longAvg === null || m.longCards === longAvg ? null : m.longCards < longAvg, extra: m.longCards == null ? 'Нет данных в отчёте' : `без оценки: ${m.unestimatedCards}, снято: ${m.droppedCards}` },
   ];
 
   $('smZone').innerHTML = `
@@ -318,10 +319,10 @@ function renderFull() {
     <section class="smsec">
       <div class="cardshead">
         <h3>Карточки спринта</h3>
-        <select id="smCards" aria-label="Спринт">${f.sprints.map((s) => `<option value="${esc(s.id)}" ${s.id === cardsOf ? 'selected' : ''}>${esc(s.id)} · ${s.cards.length} ${plural(s.cards.length, 'карточка', 'карточки', 'карточек')}</option>`).join('')}</select>
+        <select id="smCards" aria-label="Спринт">${f.sprints.map((s) => `<option value="${esc(s.id)}" ${s.id === cardsOf ? 'selected' : ''}>${esc(s.id)} · ${s.report ? 'отчёт' : s.cards.length + ' ' + plural(s.cards.length, 'карточка', 'карточки', 'карточек')}</option>`).join('')}</select>
       </div>
-      ${cardsSummary(sel)}
-      <div class="tscroll"><table class="dt cards">
+      ${sel.report ? `<p class="muted">${esc(sel.report.note)}</p>` : cardsSummary(sel)}
+      <div class="tscroll" ${sel.cards.length ? '' : 'hidden'}><table class="dt cards">
         <thead><tr><th>Карточка</th><th>Вид</th><th>SP</th><th>Результат</th><th>День добора</th><th>Подряд</th></tr></thead>
         <tbody>${sel.cards.map((c) => `<tr class="${c.streak >= 2 && c.result !== 'Done' ? 'long' : ''}">
           <td>${esc(c.title)}${c.note ? `<small>${esc(c.note)}</small>` : ''}</td><td>${esc(c.kind)}</td><td>${c.sp ?? '<span class="muted">—</span>'}</td>
