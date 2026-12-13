@@ -32,7 +32,7 @@
 Нужен Node.js 22.9 или новее.
 
 ```bash
-git clone https://github.com/yvi7693/team-progress.git
+git clone https://github.com/Saros-Games/team-progress.git
 cd team-progress
 npm install
 npm start
@@ -231,4 +231,4 @@ docker run -d -p 127.0.0.1:3000:3000 -v team-progress-data:/app/data \
 
 ## GitHub Pages
 
-[Демоверсия](https://yvi7693.github.io/team-progress/) публикуется из каталога `docs/` ветки `main`. Данные сохраняются в браузере. Изменения серверного интерфейса из `public/` нужно отдельно переносить в `docs/`.
+[Демоверсия](https://saros-games.github.io/team-progress/) публикуется из каталога `docs/` ветки `main`. Данные сохраняются в браузере. Изменения серверного интерфейса из `public/` нужно отдельно переносить в `docs/`.
