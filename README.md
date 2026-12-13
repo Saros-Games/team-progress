@@ -228,3 +228,7 @@ docker run -d -p 127.0.0.1:3000:3000 -v team-progress-data:/app/data \
 ## Версии
 
 Проект следует [Semantic Versioning](https://semver.org/lang/ru/), изменения описаны в [CHANGELOG.md](CHANGELOG.md).
+
+## GitHub Pages
+
+[Демоверсия](https://yvi7693.github.io/team-progress/) публикуется из каталога `docs/` ветки `main`. Данные сохраняются в браузере. Изменения серверного интерфейса из `public/` нужно отдельно переносить в `docs/`.
