@@ -1,7 +1,7 @@
 // Клиент дашборда: главная цель → прогресс активной волны → волны → аспекты выбранной волны → задачи.
 // Виджет спринта — sprint-widget.js, страница метрик спринтов — sprint.html и sprint.js.
 // Получает обновления от сервера в реальном времени.
-import { calm, countUp, floatPlus, wave, streakHit, milestone, scopeConfetti, shades, closedBadge, showFinale, play, vibrate, initSoundToggle } from './fx.js';
+import { calm, countUp, floatPlus, wave, milestone, scopeConfetti, shades, closedBadge, showFinale, play, vibrate, initSoundToggle } from './fx.js';
 import { sprintStatHtml } from './sprint-widget.js';
 
 const $ = (id) => document.getElementById(id);
@@ -218,7 +218,7 @@ function flipTasks(ids) {
 const barOf = (id) => document.querySelector(`.sc[data-scope="${CSS.escape(id)}"] .bar`);
 
 // deltas — прирост аспектов выбранной волны; mainScopes и prevTotal — для главного блока (активная волна).
-function tasksClosedFx(deltas, mainScopes, count, prevTotal) {
+function tasksClosedFx(deltas, mainScopes, prevTotal) {
   deltas.forEach((delta, id) => {
     const s = scopeSummary(id);
     const bar = barOf(id);
@@ -229,8 +229,7 @@ function tasksClosedFx(deltas, mainScopes, count, prevTotal) {
   const total = mainSummary().percent;
   const activeSeg = () => $('mainbar').querySelector('.wv.active') || $('mainbar');
   mainScopes.forEach((id) => wave(activeSeg(), total, scopeById(id).color, 950));
-  const n = streakHit($('hero').querySelector('small') || $('hero'), count);
-  play('task', Math.min(n - 1, 6) * 2);
+  play('task');
   vibrate('task');
   const crossed = prevTotal != null && [75, 50, 25].find((m) => prevTotal < m && total >= m && total < 100);
   if (crossed) setTimeout(() => milestone($('hero'), activeSeg(), crossed), 1000);
@@ -294,7 +293,7 @@ function celebrate(prev) {
       ? new Map([...new Set(inView.map((t) => t.scope))].map((id) => [id, scopeSummary(id).percent - (from.scopes[id] ?? 0)]))
       : new Map();
     const mainScopes = from.main === state.activeMilestone ? [...new Set(inMain.map((t) => t.scope))] : [];
-    tasksClosedFx(deltas, mainScopes, closedTasks.length, from.main === state.activeMilestone ? from.total : null);
+    tasksClosedFx(deltas, mainScopes, from.main === state.activeMilestone ? from.total : null);
   }
   if (moving.length) setTimeout(() => flipTasks(moving), 750);
   closedScopes.forEach((s) => { scopeClosedFx(s.id); toast(`Аспект «${s.name}» в волне закрыт полностью`); });

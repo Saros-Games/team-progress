@@ -73,10 +73,6 @@
 /* Импульс по треку */
 .fx-wave { position: absolute; top: 0; bottom: 0; width: 56px; margin-left: -8px; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 45%, transparent), transparent); }
 
-/* Серия */
-.fx-streak { position: absolute; z-index: 24; padding: 4px 10px; border-radius: 99px; background: var(--ink); color: var(--surface); font-family: var(--display); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: scale(.6); transition: opacity .4s, transform .4s; }
-.fx-streak.show { opacity: 1; transform: none; animation: fx-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
-
 /* Кольцо вокруг галочки закрытого скоупа */
 .sc .okic { position: relative; display: inline-grid; }
 .sc.justclosed .okic::before, .sc.justclosed .okic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--c); animation: fx-ring 1s .75s ease-out both; }
