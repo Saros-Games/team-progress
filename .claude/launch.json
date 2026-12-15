@@ -4,7 +4,7 @@
     {
       "name": "fluffy-paw-dashboard",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "npm start"],
+      "runtimeArgs": ["-c", "SEED_FILE=../fluffy-paw.plan.json npm start"],
       "port": 3000
     }
   ]

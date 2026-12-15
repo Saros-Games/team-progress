@@ -1,5 +1,6 @@
+import { reports } from './reports.js';
 const randomUUID = () => crypto.randomUUID();
-const key = 'team-progress:blank:v1';
+const key = 'team-progress:v2';
 import { ValidationError, NotFoundError } from './errors.js';
 import { normalizeSprints, sprintFields, cleanCard, cleanCriterion, cleanSprintId, sprintReport, CRITERION_STATUSES } from './sprints.js';
 
@@ -11,6 +12,19 @@ export const DEFAULT_SCOPES = [
   { id: 'code', name: 'Программирование', color: '#E2602D' },
   { id: 'design', name: 'Геймдизайн', color: '#D63A70' },
   { id: 'mkt', name: 'Маркетинг', color: '#2A72D8' },
+];
+
+const SEED_TASKS = [
+  ['art', 'Стайлгайд и референсы', 2], ['art', 'Концепт главного героя', 2], ['art', 'Спрайты / модель героя', 3],
+  ['art', 'Анимации героя', 3], ['art', 'Окружение уровня демо', 3], ['art', 'UI-иконки и шрифты', 1],
+  ['tech', 'Версия Unity и структура проекта', 1], ['tech', 'Git + LFS, правила веток', 1], ['tech', 'Автосборка (CI)', 2],
+  ['tech', 'Интеграция Steamworks SDK', 2], ['tech', 'Профилирование и оптимизация', 2],
+  ['code', 'Контроллер персонажа', 3], ['code', 'Кор-механика', 3], ['code', 'Меню и UI', 2],
+  ['code', 'Сохранения', 2], ['code', 'Звук в игре', 1], ['code', 'Багфикс и полировка', 2],
+  ['design', 'GDD и кор-луп', 2], ['design', 'Дизайн уровня демо', 3], ['design', 'Туториал', 2],
+  ['design', 'Баланс', 2], ['design', 'Плейтест с внешними игроками', 2],
+  ['mkt', 'Страница в Steam', 2], ['mkt', 'Discord-сервер', 1], ['mkt', 'Контент-план соцсетей', 1],
+  ['mkt', 'Трейлер демо', 3], ['mkt', 'Пресс-кит', 1], ['mkt', 'Регистрация на Next Fest', 1],
 ];
 
 export { ValidationError, NotFoundError };
@@ -51,20 +65,24 @@ const cleanCriteria = (list) => {
 };
 
 function defaultMetric() {
-  return { label: '', value: null, ladder: [] };
+  return { label: 'Вишлисты', value: 0, ladder: [] };
 }
 
 export function seedState() {
+  const now = Date.now();
   return {
     version: SCHEMA_VERSION,
-    goal: { title: '', metric: defaultMetric() },
-    milestones: [{ id: 'demo', title: 'Волна 1', criterion: '', date: '' }],
+    goal: { title: 'Игра в Steam, и её покупают', metric: defaultMetric() },
+    milestones: [{ id: 'demo', title: 'Демо к Steam Next Fest', criterion: '', date: '' }],
     activeMilestone: 'demo',
     aims: {},
     sprints: [],
     activeSprint: null,
     scopes: DEFAULT_SCOPES.map((s) => ({ ...s })),
-    tasks: [],
+    tasks: SEED_TASKS.map(([scope, title, weight], i) => ({
+      id: randomUUID(), milestone: 'demo', scope, title, weight, criteria: [], blockedBy: [],
+      done: false, doneAt: null, acceptedBy: null, createdAt: now + i, updatedAt: now + i,
+    })),
   };
 }
 
@@ -76,7 +94,7 @@ export function normalize(raw) {
   }
   const now = Date.now();
   const s = structuredClone(raw);
-  s.goal = { title: s.goal.title === '' ? '' : cleanTitle(s.goal.title, 'Название цели'), metric: { ...defaultMetric(), ...(s.goal.metric || {}) } };
+  s.goal = { title: cleanTitle(s.goal.title, 'Название цели'), metric: { ...defaultMetric(), ...(s.goal.metric || {}) } };
   if (!Array.isArray(s.goal.metric.ladder)) s.goal.metric.ladder = [];
   if (!Array.isArray(s.milestones) || !s.milestones.length) {
     s.milestones = [{ id: 'current', title: 'Текущий рубеж', criterion: '', date: '' }];
@@ -175,6 +193,13 @@ class Store extends EventTarget {
   reload() {
     const saved = localStorage.getItem(key);
     this.state = saved ? normalize(JSON.parse(saved)) : seedState();
+    // Обновляем отчёты и для вернувшихся пользователей, сохраняя их задачи.
+    const ids = new Set(reports.map(s => s.id));
+    this.state.sprints = [
+      ...this.state.sprints.filter(s => !ids.has(s.id)),
+      ...normalizeSprints(reports),
+    ];
+    this.state.activeSprint = reports.at(-1).id;
     if (!saved) localStorage.setItem(key, JSON.stringify(this.state));
   }
 
@@ -378,7 +403,6 @@ class Store extends EventTarget {
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) throw new ValidationError('Значение показателя — неотрицательное число');
       next.value = Math.round(n);
-      if (!next.label) next.label = "Показатель";
     }
     if (label !== undefined) next.label = cleanText(label, 'Название показателя', 60);
     if (ladder !== undefined) {

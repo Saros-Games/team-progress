@@ -80,9 +80,8 @@ test('с MCP_SECRET эндпоинт доступен только по секр
 });
 
 test('REST API для сайта', async () => {
-  const { server, base, store } = await start();
+  const { server, base } = await start();
   try {
-    for (const title of ['A', 'B']) await store.addTask({ scope: 'art', title });
     const state = await (await fetch(`${base}/api/state`)).json();
     const id = state.tasks[0].id;
     const r = await fetch(`${base}/api/tasks/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: true, acceptedBy: 'PO' }) });
