@@ -1,31 +1,10 @@
-import { reports } from './reports.js';
+import snapshot from './dashboard.js';
 const randomUUID = () => crypto.randomUUID();
-const key = 'team-progress:v2';
+const key = 'team-progress:fluffy-paw:v1';
 import { ValidationError, NotFoundError } from './errors.js';
 import { normalizeSprints, sprintFields, cleanCard, cleanCriterion, cleanSprintId, sprintReport, CRITERION_STATUSES } from './sprints.js';
 
 export const SCHEMA_VERSION = 2;
-
-export const DEFAULT_SCOPES = [
-  { id: 'art', name: 'Арт', color: '#8E4FE0' },
-  { id: 'tech', name: 'Технологии', color: '#00908F' },
-  { id: 'code', name: 'Программирование', color: '#E2602D' },
-  { id: 'design', name: 'Геймдизайн', color: '#D63A70' },
-  { id: 'mkt', name: 'Маркетинг', color: '#2A72D8' },
-];
-
-const SEED_TASKS = [
-  ['art', 'Стайлгайд и референсы', 2], ['art', 'Концепт главного героя', 2], ['art', 'Спрайты / модель героя', 3],
-  ['art', 'Анимации героя', 3], ['art', 'Окружение уровня демо', 3], ['art', 'UI-иконки и шрифты', 1],
-  ['tech', 'Версия Unity и структура проекта', 1], ['tech', 'Git + LFS, правила веток', 1], ['tech', 'Автосборка (CI)', 2],
-  ['tech', 'Интеграция Steamworks SDK', 2], ['tech', 'Профилирование и оптимизация', 2],
-  ['code', 'Контроллер персонажа', 3], ['code', 'Кор-механика', 3], ['code', 'Меню и UI', 2],
-  ['code', 'Сохранения', 2], ['code', 'Звук в игре', 1], ['code', 'Багфикс и полировка', 2],
-  ['design', 'GDD и кор-луп', 2], ['design', 'Дизайн уровня демо', 3], ['design', 'Туториал', 2],
-  ['design', 'Баланс', 2], ['design', 'Плейтест с внешними игроками', 2],
-  ['mkt', 'Страница в Steam', 2], ['mkt', 'Discord-сервер', 1], ['mkt', 'Контент-план соцсетей', 1],
-  ['mkt', 'Трейлер демо', 3], ['mkt', 'Пресс-кит', 1], ['mkt', 'Регистрация на Next Fest', 1],
-];
 
 export { ValidationError, NotFoundError };
 
@@ -68,26 +47,6 @@ function defaultMetric() {
   return { label: 'Вишлисты', value: 0, ladder: [] };
 }
 
-export function seedState() {
-  const now = Date.now();
-  return {
-    version: SCHEMA_VERSION,
-    goal: { title: 'Игра в Steam, и её покупают', metric: defaultMetric() },
-    milestones: [{ id: 'demo', title: 'Демо к Steam Next Fest', criterion: '', date: '' }],
-    activeMilestone: 'demo',
-    aims: {},
-    sprints: [],
-    activeSprint: null,
-    scopes: DEFAULT_SCOPES.map((s) => ({ ...s })),
-    tasks: SEED_TASKS.map(([scope, title, weight], i) => ({
-      id: randomUUID(), milestone: 'demo', scope, title, weight, criteria: [], blockedBy: [],
-      done: false, doneAt: null, acceptedBy: null, createdAt: now + i, updatedAt: now + i,
-    })),
-  };
-}
-
-// Приводит файл любой версии к текущей схеме. Старые файлы (без рубежей)
-// получают один рубеж «Текущий рубеж», в который попадают все задачи.
 export function normalize(raw) {
   if (!raw || !Array.isArray(raw.tasks) || !Array.isArray(raw.scopes) || !raw.goal) {
     throw new Error('Файл данных повреждён: нет goal, scopes или tasks');
@@ -192,14 +151,7 @@ class Store extends EventTarget {
   }
   reload() {
     const saved = localStorage.getItem(key);
-    this.state = saved ? normalize(JSON.parse(saved)) : seedState();
-    // Обновляем отчёты и для вернувшихся пользователей, сохраняя их задачи.
-    const ids = new Set(reports.map(s => s.id));
-    this.state.sprints = [
-      ...this.state.sprints.filter(s => !ids.has(s.id)),
-      ...normalizeSprints(reports),
-    ];
-    this.state.activeSprint = reports.at(-1).id;
+    this.state = normalize(saved ? JSON.parse(saved) : snapshot);
     if (!saved) localStorage.setItem(key, JSON.stringify(this.state));
   }
 
